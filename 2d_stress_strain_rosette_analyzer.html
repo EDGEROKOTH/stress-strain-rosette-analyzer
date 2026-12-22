@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2D Stress &amp; Strain Rosette Analyzer</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+    input[type="range"] {
+      accent-color: #2563eb;
+    }
+    .tab-active {
+      background-color: #1e293b;
+      color: #ffffff;
+    }
+    .tab-inactive {
+      color: #475569;
+    }
+    .tab-inactive:hover {
+      background-color: #e2e8f0;
+      color: #0f172a;
+    }
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 410px;
+    }
+    .canvas-box canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .toast-enter {
+      animation: fadeUp 0.2s ease-out;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3 gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="compass" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">2D Stress &amp; Strain Rosette Analyzer</h1>
+            <p class="text-xs text-slate-500">Plane stress transformation, Mohr’s circle &amp; isotropic Hooke’s law</p>
+          </div>
+        </div>
+        <nav class="flex items-center gap-1 overflow-x-auto pb-0.5 sm:pb-0" aria-label="Main navigation">
+          <button id="nav-stress" data-tab="stress" class="tab-btn tab-active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition">2D Stress</button>
+          <button id="nav-rosette" data-tab="rosette" class="tab-btn tab-inactive px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition">Strain Rosette</button>
+          <button id="nav-validation" data-tab="validation" class="tab-btn tab-inactive px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition">Validation</button>
+          <button id="nav-docs" data-tab="docs" class="tab-btn tab-inactive px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition">Docs &amp; README</button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ==================== TAB 1: 2D STRESS ANALYSIS ==================== -->
+    <section id="tab-stress" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left Inputs Panel -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-slate-900 uppercase tracking-wider">Stress Inputs</h2>
+              <select id="stress-unit" class="text-xs font-medium bg-slate-100 border border-slate-200 rounded-md px-2 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="MPa" selected>MPa</option>
+                <option value="kPa">kPa</option>
+                <option value="psi">psi</option>
+                <option value="ksi">ksi</option>
+              </select>
+            </div>
+
+            <!-- σx -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="sx-input" class="text-sm font-medium text-slate-700">Normal stress &sigma;<sub>x</sub></label>
+                <span class="text-xs text-slate-400 stress-unit-label">MPa</span>
+              </div>
+              <input id="sx-input" type="number" step="1" value="80" class="w-full mono text-sm px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <!-- σy -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="sy-input" class="text-sm font-medium text-slate-700">Normal stress &sigma;<sub>y</sub></label>
+                <span class="text-xs text-slate-400 stress-unit-label">MPa</span>
+              </div>
+              <input id="sy-input" type="number" step="1" value="-40" class="w-full mono text-sm px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <!-- τxy -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="txy-input" class="text-sm font-medium text-slate-700">Shear stress &tau;<sub>xy</sub></label>
+                <span class="text-xs text-slate-400 stress-unit-label">MPa</span>
+              </div>
+              <input id="txy-input" type="number" step="1" value="30" class="w-full mono text-sm px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div class="border-t border-slate-100 pt-4">
+              <div class="flex items-center justify-between mb-1">
+                <label for="theta-input" class="text-sm font-medium text-slate-700">Plane angle &theta; (CCW +)</label>
+                <div class="flex items-center gap-1">
+                  <input id="theta-input" type="number" step="0.5" min="-180" max="180" value="30" class="w-20 mono text-xs text-right px-2 py-1 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  <span class="text-xs text-slate-500">&deg;</span>
+                </div>
+              </div>
+              <input id="theta-slider" type="range" min="-90" max="90" step="0.5" value="30" class="w-full cursor-pointer mt-1" />
+              <div class="flex justify-between text-[11px] text-slate-400 mt-0.5 mono">
+                <span>-90&deg;</span>
+                <span>0&deg;</span>
+                <span>+90&deg;</span>
+              </div>
+            </div>
+
+            <!-- Quick jump angle buttons -->
+            <div>
+              <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wide mb-2">Jump to Critical Plane</p>
+              <div class="grid grid-cols-5 gap-1.5">
+                <button id="btn-ang-0" type="button" class="px-2 py-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md transition mono">0&deg;</button>
+                <button id="btn-ang-p1" type="button" class="px-2 py-1.5 text-xs font-medium bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-md transition mono">&theta;p1</button>
+                <button id="btn-ang-p2" type="button" class="px-2 py-1.5 text-xs font-medium bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-md transition mono">&theta;p2</button>
+                <button id="btn-ang-s1" type="button" class="px-2 py-1.5 text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-md transition mono">&theta;s1</button>
+                <button id="btn-ang-s2" type="button" class="px-2 py-1.5 text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-md transition mono">&theta;s2</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sign Convention Info -->
+          <div class="bg-slate-900 text-slate-200 rounded-xl p-4 text-xs leading-relaxed space-y-1.5">
+            <div class="flex items-center gap-2 font-semibold text-white">
+              <i data-lucide="info" class="w-4 h-4 text-blue-400"></i>
+              <span>Sign Convention (Mechanics of Materials)</span>
+            </div>
+            <p>&bull; <strong>Normal stress (&sigma;)</strong>: positive (+) in tension (outward), negative (&minus;) in compression (inward).</p>
+            <p>&bull; <strong>Shear stress (&tau;<sub>xy</sub>)</strong>: positive (+) when pointing in the +y direction on the +x face.</p>
+            <p>&bull; <strong>Angle (&theta;)</strong>: positive (+) counter-clockwise (CCW) from the +x axis.</p>
+            <p>&bull; <strong>Mohr’s Circle</strong>: +&tau; plotted <em>downward</em> so a CCW rotation of <strong>2&theta;</strong> on the circle matches a CCW rotation of <strong>&theta;</strong> on the stress element.</p>
+          </div>
+        </div>
+
+        <!-- Right Results + Interactive Visuals -->
+        <div class="lg:col-span-8 space-y-6">
+
+          <!-- KPI Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+              <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Principal &sigma;<sub>1</sub></p>
+              <p id="out-s1" class="text-xl font-bold text-blue-700 mono mt-1">87.08</p>
+              <p class="text-[11px] text-slate-400 mt-0.5"><span class="stress-unit-label">MPa</span> @ <span id="out-tp1" class="mono text-slate-600">13.28&deg;</span></p>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+              <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Principal &sigma;<sub>2</sub></p>
+              <p id="out-s2" class="text-xl font-bold text-rose-700 mono mt-1">-47.08</p>
+              <p class="text-[11px] text-slate-400 mt-0.5"><span class="stress-unit-label">MPa</span> @ <span id="out-tp2" class="mono text-slate-600">-76.72&deg;</span></p>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+              <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Max Shear &tau;<sub>max</sub></p>
+              <p id="out-tmax" class="text-xl font-bold text-amber-600 mono mt-1">67.08</p>
+              <p class="text-[11px] text-slate-400 mt-0.5"><span class="stress-unit-label">MPa</span> @ <span id="out-ts1" class="mono text-slate-600">-31.72&deg;</span></p>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+              <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Center &sigma;<sub>avg</sub></p>
+              <p id="out-savg" class="text-xl font-bold text-slate-800 mono mt-1">20.00</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">Radius R = <span id="out-R" class="mono text-slate-600">67.08</span></p>
+            </div>
+          </div>
+
+          <!-- Selected Plane Readout Bar -->
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="text-xs font-semibold text-slate-700 uppercase tracking-wider">Transformed Stresses on Plane &theta; = <span id="out-theta-disp" class="mono text-blue-700">30.0&deg;</span></h3>
+              <span class="text-[11px] text-slate-400">Invariant check: &sigma;<sub>x'</sub> + &sigma;<sub>y'</sub> = <span id="out-inv" class="mono text-slate-600">40.00</span></span>
+            </div>
+            <div class="grid grid-cols-3 gap-3 text-center">
+              <div class="bg-slate-50 rounded-lg p-2.5 border border-slate-100">
+                <p class="text-[11px] text-slate-500 font-medium">&sigma;<sub>x'</sub> (normal on x')</p>
+                <p id="out-sxp" class="text-base sm:text-lg font-bold text-slate-900 mono mt-0.5">75.98</p>
+              </div>
+              <div class="bg-slate-50 rounded-lg p-2.5 border border-slate-100">
+                <p class="text-[11px] text-slate-500 font-medium">&sigma;<sub>y'</sub> (normal on y')</p>
+                <p id="out-syp" class="text-base sm:text-lg font-bold text-slate-900 mono mt-0.5">-35.98</p>
+              </div>
+              <div class="bg-amber-50 rounded-lg p-2.5 border border-amber-100">
+                <p class="text-[11px] text-amber-700 font-medium">&tau;<sub>x'y'</sub> (shear)</p>
+                <p id="out-txyp" class="text-base sm:text-lg font-bold text-amber-700 mono mt-0.5">-36.96</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dual Interactive Canvases -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Mohr's Circle -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-xs font-semibold text-slate-800 uppercase tracking-wider">Mohr’s Circle (Stress)</h3>
+                <span class="text-[11px] text-slate-400">Drag on circle to rotate &theta;</span>
+              </div>
+              <div class="canvas-box mx-auto">
+                <canvas id="stress-mohr-canvas" class="cursor-crosshair"></canvas>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 mt-2 pt-2 border-t border-slate-100">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-500 inline-block"></span> X/Y (&theta;=0&deg;)</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span> X'/Y' (at &theta;)</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span> &sigma;<sub>1</sub>, &sigma;<sub>2</sub></span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> &plusmn;&tau;<sub>max</sub></span>
+              </div>
+            </div>
+
+            <!-- Rotated Stress Element -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-xs font-semibold text-slate-800 uppercase tracking-wider">Rotated Stress Element</h3>
+                <span class="text-[11px] text-slate-400 mono">&theta; = <span id="el-theta-badge">30.0&deg;</span> CCW</span>
+              </div>
+              <div class="canvas-box mx-auto">
+                <canvas id="stress-element-canvas"></canvas>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 mt-2 pt-2 border-t border-slate-100">
+                <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-blue-600 inline-block"></span> Tension (+)</span>
+                <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-rose-600 inline-block"></span> Compression (&minus;)</span>
+                <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-amber-500 inline-block"></span> Shear &tau;<sub>x'y'</sub></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: STRAIN ROSETTE ANALYSIS ==================== -->
+    <section id="tab-rosette" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left Inputs Panel -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <h2 class="text-sm font-semibold text-slate-900 uppercase tracking-wider">Rosette Configuration</h2>
+
+            <!-- Type Toggle -->
+            <div class="grid grid-cols-2 gap-2">
+              <button id="ros-type-rect" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold border transition bg-slate-900 text-white border-slate-900">
+                Rectangular<br><span class="font-normal opacity-80">0&deg; / 45&deg; / 90&deg;</span>
+              </button>
+              <button id="ros-type-delta" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold border transition bg-white text-slate-700 border-slate-200 hover:bg-slate-50">
+                Delta<br><span class="font-normal opacity-80">0&deg; / 60&deg; / 120&deg;</span>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-xs font-medium text-slate-600">Measured Strain Units</span>
+              <select id="ros-strain-unit" class="text-xs font-medium bg-slate-100 border border-slate-200 rounded-md px-2 py-1 text-slate-700">
+                <option value="ue" selected>&mu;&epsilon; (&times;10&minus;6)</option>
+                <option value="abs">Absolute (m/m)</option>
+              </select>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label for="ea-input" class="flex justify-between text-sm font-medium text-slate-700 mb-1">
+                  <span>Gauge A &nbsp;<span id="lbl-ang-a" class="text-xs text-slate-400 mono">(0&deg;)</span></span>
+                  <span class="text-xs text-slate-400 ros-unit-lbl">&mu;&epsilon;</span>
+                </label>
+                <input id="ea-input" type="number" step="10" value="400" class="w-full mono text-sm px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label for="eb-input" class="flex justify-between text-sm font-medium text-slate-700 mb-1">
+                  <span>Gauge B &nbsp;<span id="lbl-ang-b" class="text-xs text-slate-400 mono">(45&deg;)</span></span>
+                  <span class="text-xs text-slate-400 ros-unit-lbl">&mu;&epsilon;</span>
+                </label>
+                <input id="eb-input" type="number" step="10" value="200" class="w-full mono text-sm px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label for="ec-input" class="flex justify-between text-sm font-medium text-slate-700 mb-1">
+                  <span>Gauge C &nbsp;<span id="lbl-ang-c" class="text-xs text-slate-400 mono">(90&deg;)</span></span>
+                  <span class="text-xs text-slate-400 ros-unit-lbl">&mu;&epsilon;</span>
+                </label>
+                <input id="ec-input" type="number" step="10" value="-100" class="w-full mono text-sm px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+            </div>
+
+            <div class="border-t border-slate-100 pt-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-semibold text-slate-700 uppercase tracking-wider">Material Properties</h3>
+                <select id="ros-mat-preset" class="text-xs bg-slate-100 border border-slate-200 rounded-md px-2 py-1 text-slate-700">
+                  <option value="custom">Custom</option>
+                  <option value="steel" selected>Steel (200 GPa, 0.30)</option>
+                  <option value="aluminum">Aluminum (70 GPa, 0.33)</option>
+                  <option value="titanium">Titanium (110 GPa, 0.34)</option>
+                </select>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="E-input" class="block text-xs font-medium text-slate-700 mb-1">Young’s Modulus E (GPa)</label>
+                  <input id="E-input" type="number" step="1" min="0.1" value="200" class="w-full mono text-sm px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div>
+                  <label for="nu-input" class="block text-xs font-medium text-slate-700 mb-1">Poisson’s Ratio &nu;</label>
+                  <input id="nu-input" type="number" step="0.01" min="-0.99" max="0.49" value="0.30" class="w-full mono text-sm px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+              </div>
+              <p id="ros-warning" class="hidden text-xs text-rose-600 font-medium"></p>
+            </div>
+
+            <button id="btn-send-to-stress" type="button" class="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold py-2.5 rounded-lg transition shadow-sm">
+              <i data-lucide="arrow-right-circle" class="w-4 h-4"></i>
+              <span>Send Stress State to 2D Stress Analyzer</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Results + Visuals -->
+        <div class="lg:col-span-8 space-y-6">
+
+          <!-- Strain & Stress Component Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+              <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Strain Components (&mu;&epsilon;)</h3>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="bg-slate-50 rounded-lg p-2">
+                  <p class="text-[11px] text-slate-500">&epsilon;<sub>x</sub></p>
+                  <p id="ros-ex" class="text-sm font-bold text-slate-900 mono mt-0.5">400.0</p>
+                </div>
+                <div class="bg-slate-50 rounded-lg p-2">
+                  <p class="text-[11px] text-slate-500">&epsilon;<sub>y</sub></p>
+                  <p id="ros-ey" class="text-sm font-bold text-slate-900 mono mt-0.5">-100.0</p>
+                </div>
+                <div class="bg-amber-50 rounded-lg p-2">
+                  <p class="text-[11px] text-amber-700">&gamma;<sub>xy</sub> (eng.)</p>
+                  <p id="ros-gxy" class="text-sm font-bold text-amber-700 mono mt-0.5">100.0</p>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center mt-2">
+                <div class="bg-blue-50 rounded-lg p-2">
+                  <p class="text-[11px] text-blue-700">&epsilon;<sub>1</sub></p>
+                  <p id="ros-e1" class="text-sm font-bold text-blue-700 mono mt-0.5">405.0</p>
+                </div>
+                <div class="bg-rose-50 rounded-lg p-2">
+                  <p class="text-[11px] text-rose-700">&epsilon;<sub>2</sub></p>
+                  <p id="ros-e2" class="text-sm font-bold text-rose-700 mono mt-0.5">-105.0</p>
+                </div>
+                <div class="bg-slate-100 rounded-lg p-2">
+                  <p class="text-[11px] text-slate-600">&gamma;<sub>max</sub></p>
+                  <p id="ros-gmax" class="text-sm font-bold text-slate-800 mono mt-0.5">509.9</p>
+                </div>
+              </div>
+              <div class="flex justify-between text-xs text-slate-500 mt-3 pt-2 border-t border-slate-100">
+                <span>Principal dir. &theta;<sub>p1</sub>: <strong id="ros-tp1" class="mono text-slate-800">5.65&deg;</strong></span>
+                <span>Out-of-plane &epsilon;<sub>z</sub>: <strong id="ros-ez" class="mono text-slate-800">-128.6 &mu;&epsilon;</strong></span>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+              <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Plane Stress Results (MPa)</h3>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="bg-slate-50 rounded-lg p-2">
+                  <p class="text-[11px] text-slate-500">&sigma;<sub>x</sub></p>
+                  <p id="ros-sx" class="text-sm font-bold text-slate-900 mono mt-0.5">81.32</p>
+                </div>
+                <div class="bg-slate-50 rounded-lg p-2">
+                  <p class="text-[11px] text-slate-500">&sigma;<sub>y</sub></p>
+                  <p id="ros-sy" class="text-sm font-bold text-slate-900 mono mt-0.5">4.40</p>
+                </div>
+                <div class="bg-amber-50 rounded-lg p-2">
+                  <p class="text-[11px] text-amber-700">&tau;<sub>xy</sub></p>
+                  <p id="ros-txy" class="text-sm font-bold text-amber-700 mono mt-0.5">7.69</p>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center mt-2">
+                <div class="bg-blue-50 rounded-lg p-2">
+                  <p class="text-[11px] text-blue-700">&sigma;<sub>1</sub></p>
+                  <p id="ros-s1" class="text-sm font-bold text-blue-700 mono mt-0.5">82.08</p>
+                </div>
+                <div class="bg-rose-50 rounded-lg p-2">
+                  <p class="text-[11px] text-rose-700">&sigma;<sub>2</sub></p>
+                  <p id="ros-s2" class="text-sm font-bold text-rose-700 mono mt-0.5">3.63</p>
+                </div>
+                <div class="bg-slate-100 rounded-lg p-2">
+                  <p class="text-[11px] text-slate-600">&tau;<sub>max</sub></p>
+                  <p id="ros-tmax" class="text-sm font-bold text-slate-800 mono mt-0.5">39.22</p>
+                </div>
+              </div>
+              <div class="flex justify-between text-xs text-slate-500 mt-3 pt-2 border-t border-slate-100">
+                <span>Shear mod. G: <strong id="ros-G" class="mono text-slate-800">76.92 GPa</strong></span>
+                <span>State: <strong class="text-slate-700">Isotropic, &sigma;<sub>z</sub> = 0</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dual Canvases: Rosette Schematic + Strain Mohr's Circle -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-xs font-semibold text-slate-800 uppercase tracking-wider">Rosette Gauge Orientation</h3>
+                <span id="ros-type-badge" class="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700">Rectangular</span>
+              </div>
+              <div class="canvas-box mx-auto">
+                <canvas id="rosette-diagram-canvas"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-xs font-semibold text-slate-800 uppercase tracking-wider">Mohr’s Circle (Strain)</h3>
+                <span class="text-[11px] text-slate-400">Axes: &epsilon; vs &gamma;/2 (&mu;&epsilon;)</span>
+              </div>
+              <div class="canvas-box mx-auto">
+                <canvas id="strain-mohr-canvas"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: VALIDATION ==================== -->
+    <section id="tab-validation" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Independent Hand-Calculation Validation Suite</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Compares exact analytical hand calculations against live outputs from the application’s computation engine (tolerance: &plusmn;0.05).</p>
+        </div>
+        <div id="val-summary-badge" class="px-4 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold mono whitespace-nowrap">
+          All 5 / 5 Passed
+        </div>
+      </div>
+
+      <div id="validation-cards" class="space-y-4"></div>
+    </section>
+
+    <!-- ==================== TAB 4: DOCS & README ==================== -->
+    <section id="tab-docs" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Engineering Documentation &amp; GitHub Deployment</h2>
+            <p class="text-sm text-slate-500">Equations, assumptions, sign conventions, and ready-to-publish README.md.</p>
+          </div>
+          <button id="btn-download-readme" type="button" class="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold rounded-lg transition shadow-sm shrink-0">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Download README.md</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-slate-700 leading-relaxed">
+          <div class="space-y-3">
+            <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wide">1. 2D Plane Stress Transformation</h3>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 mono text-xs space-y-1.5">
+              <p>&sigma;<sub>avg</sub> = (&sigma;<sub>x</sub> + &sigma;<sub>y</sub>) / 2</p>
+              <p>R = &tau;<sub>max</sub> = &radic;[ ((&sigma;<sub>x</sub> &minus; &sigma;<sub>y</sub>)/2)&sup2; + &tau;<sub>xy</sub>&sup2; ]</p>
+              <p>&sigma;<sub>1,2</sub> = &sigma;<sub>avg</sub> &plusmn; R</p>
+              <p>tan(2&theta;<sub>p</sub>) = 2&tau;<sub>xy</sub> / (&sigma;<sub>x</sub> &minus; &sigma;<sub>y</sub>)</p>
+              <p>&sigma;<sub>x'</sub> = &sigma;<sub>avg</sub> + [(&sigma;<sub>x</sub>&minus;&sigma;<sub>y</sub>)/2]cos(2&theta;) + &tau;<sub>xy</sub>sin(2&theta;)</p>
+              <p>&sigma;<sub>y'</sub> = &sigma;<sub>avg</sub> &minus; [(&sigma;<sub>x</sub>&minus;&sigma;<sub>y</sub>)/2]cos(2&theta;) &minus; &tau;<sub>xy</sub>sin(2&theta;)</p>
+              <p>&tau;<sub>x'y'</sub> = &minus;[(&sigma;<sub>x</sub>&minus;&sigma;<sub>y</sub>)/2]sin(2&theta;) + &tau;<sub>xy</sub>cos(2&theta;)</p>
+            </div>
+
+            <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wide pt-2">2. Key Assumptions</h3>
+            <ul class="list-disc pl-5 space-y-1 text-slate-600">
+              <li>Plane stress condition: &sigma;<sub>z</sub> = &tau;<sub>xz</sub> = &tau;<sub>yz</sub> = 0.</li>
+              <li>Homogeneous, isotropic, linear elastic material obeying Hooke’s law.</li>
+              <li>Small-strain theory (engineering strain definitions apply).</li>
+              <li>Poisson’s ratio bounded to &minus;1 &lt; &nu; &lt; 0.5 for thermodynamic stability.</li>
+            </ul>
+          </div>
+
+          <div class="space-y-3">
+            <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wide">3. Strain Rosette Equations</h3>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 mono text-xs space-y-1.5">
+              <p class="font-semibold text-slate-900">Rectangular (0&deg;, 45&deg;, 90&deg;):</p>
+              <p>&epsilon;<sub>x</sub> = &epsilon;<sub>a</sub>, &nbsp; &epsilon;<sub>y</sub> = &epsilon;<sub>c</sub>, &nbsp; &gamma;<sub>xy</sub> = 2&epsilon;<sub>b</sub> &minus; (&epsilon;<sub>a</sub> + &epsilon;<sub>c</sub>)</p>
+              <p class="font-semibold text-slate-900 pt-2">Delta (0&deg;, 60&deg;, 120&deg;):</p>
+              <p>&epsilon;<sub>x</sub> = &epsilon;<sub>a</sub>, &nbsp; &epsilon;<sub>y</sub> = [2(&epsilon;<sub>b</sub> + &epsilon;<sub>c</sub>) &minus; &epsilon;<sub>a</sub>] / 3</p>
+              <p>&gamma;<sub>xy</sub> = (2/&radic;3)(&epsilon;<sub>b</sub> &minus; &epsilon;<sub>c</sub>)</p>
+              <p class="font-semibold text-slate-900 pt-2">Isotropic Plane Stress Hooke’s Law:</p>
+              <p>&sigma;<sub>1</sub> = [E / (1 &minus; &nu;&sup2;)](&epsilon;<sub>1</sub> + &nu;&epsilon;<sub>2</sub>)</p>
+              <p>&sigma;<sub>2</sub> = [E / (1 &minus; &nu;&sup2;)](&epsilon;<sub>2</sub> + &nu;&epsilon;<sub>1</sub>)</p>
+              <p>&tau;<sub>xy</sub> = G&gamma;<sub>xy</sub>, &nbsp; G = E / [2(1 + &nu;)]</p>
+              <p>&epsilon;<sub>z</sub> = &minus;[&nu; / (1 &minus; &nu;)](&epsilon;<sub>x</sub> + &epsilon;<sub>y</sub>)</p>
+            </div>
+
+            <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wide pt-2">4. Publishing to GitHub Pages</h3>
+            <ol class="list-decimal pl-5 space-y-1 text-slate-600">
+              <li>Create a new <strong>public</strong> GitHub repository (e.g., <code class="mono bg-slate-100 px-1 rounded">stress-strain-rosette</code>).</li>
+              <li>Rename this HTML file to <code class="mono bg-slate-100 px-1 rounded">index.html</code> and upload it alongside the downloaded <code class="mono bg-slate-100 px-1 rounded">README.md</code>.</li>
+              <li>Open <strong>Settings &rarr; Pages</strong>, select branch <code class="mono bg-slate-100 px-1 rounded">main</code> / root (<code class="mono bg-slate-100 px-1 rounded">/</code>), and save.</li>
+              <li>Submit both the public repository URL and the live GitHub Pages URL.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-lg shadow-lg toast-enter"></div>
+
+  <script>
+    // ==================== STATE ====================
+    const state = {
+      activeTab: 'stress',
+      stress: { sx: 80, sy: -40, txy: 30, theta: 30, unit: 'MPa' },
+      rosette: { type: 'rect', ea: 400, eb: 200, ec: -100, strainUnit: 'ue', E: 200, nu: 0.30 }
+    };
+
+    // ==================== MATH ENGINE ====================
+    function deg2rad(d) { return d * Math.PI / 180; }
+    function rad2deg(r) { return r * 180 / Math.PI; }
+
+    function normAngle180(deg) {
+      let a = ((deg + 180) % 360 + 360) % 360 - 180;
+      if (a <= -180) a += 360;
+      return a;
+    }
+
+    function computeStress(sx, sy, txy, thetaDeg) {
+      const savg = (sx + sy) / 2;
+      const diff = (sx - sy) / 2;
+      const R = Math.hypot(diff, txy);
+      const s1 = savg + R;
+      const s2 = savg - R;
+      const tmax = R;
+
+      // Principal angles
+      const twoTp1 = Math.atan2(2 * txy, sx - sy);
+      const tp1 = 0.5 * rad2deg(twoTp1);
+      const tp2 = tp1 <= 0 ? tp1 + 90 : tp1 - 90;
+
+      // In-plane max shear plane angles (45 deg from principal)
+      let ts1 = tp1 - 45;
+      if (ts1 < -90) ts1 += 180;
+      let ts2 = ts1 <= 0 ? ts1 + 90 : ts1 - 90;
+
+      // Transformed plane at theta
+      const th2 = deg2rad(2 * thetaDeg);
+      const c2 = Math.cos(th2);
+      const s2th = Math.sin(th2);
+      const sxp = savg + diff * c2 + txy * s2th;
+      const syp = savg - diff * c2 - txy * s2th;
+      const txyp = -diff * s2th + txy * c2;
+
+      return { sx, sy, txy, thetaDeg, savg, R, s1, s2, tmax, tp1, tp2, ts1, ts2, sxp, syp, txyp };
+    }
+
+    function computeRosette(type, eaIn, ebIn, ecIn, strainUnit, E_GPa, nu) {
+      // Internally convert to microstrain (ue) for consistent display and precision
+      const scale = strainUnit === 'abs' ? 1e6 : 1;
+      const ea = eaIn * scale;
+      const eb = ebIn * scale;
+      const ec = ecIn * scale;
+
+      let ex, ey, gxy;
+      if (type === 'rect') {
+        ex = ea;
+        ey = ec;
+        gxy = 2 * eb - (ea + ec);
+      } else {
+        ex = ea;
+        ey = (2 * (eb + ec) - ea) / 3;
+        gxy = (2 / Math.sqrt(3)) * (eb - ec);
+      }
+
+      const eavg = (ex + ey) / 2;
+      const Re = Math.hypot((ex - ey) / 2, gxy / 2);
+      const e1 = eavg + Re;
+      const e2 = eavg - Re;
+      const gmax = 2 * Re;
+      const tp1 = 0.5 * rad2deg(Math.atan2(gxy, ex - ey));
+      const ez = -(nu / (1 - nu)) * (ex + ey);
+
+      // E in GPa, strains in microstrain -> MPa = E_GPa * 1e-3 * strain_ue
+      const denom = 1 - nu * nu;
+      const factor = (E_GPa * 1e-3) / denom;
+      const sx = factor * (ex + nu * ey);
+      const sy = factor * (ey + nu * ex);
+      const s1 = factor * (e1 + nu * e2);
+      const s2 = factor * (e2 + nu * e1);
+      const G_GPa = E_GPa / (2 * (1 + nu));
+      const txy = G_GPa * 1e-3 * gxy;
+      const tmax = (s1 - s2) / 2;
+
+      return { type, ea, eb, ec, ex, ey, gxy, eavg, Re, e1, e2, gmax, tp1, ez, sx, sy, txy, s1, s2, tmax, G_GPa, E_GPa, nu };
+    }
+
+    function fmt(n, digits = 2) {
+      if (!Number.isFinite(n)) return '0.00';
+      const cleaned = Math.abs(n) < 1e-9 ? 0 : n;
+      return cleaned.toFixed(digits);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    // ==================== CANVAS HELPERS ====================
+    function prepCanvas(canvas) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(200, Math.round(rect.width));
+      const h = Math.max(200, Math.round(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      return { ctx, w, h };
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, lineWidth = 2, headLen = 8) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 1) return;
+      const ang = Math.atan2(dy, dx);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(ang - 0.42), y2 - headLen * Math.sin(ang - 0.42));
+      ctx.lineTo(x2 - headLen * Math.cos(ang + 0.42), y2 - headLen * Math.sin(ang + 0.42));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // ==================== DRAW MOHR'S CIRCLE (STRESS) ====================
+    let lastMohrTransform = null;
+
+    function drawMohrCircle(canvasId, cxVal, radius, refX, refY, curX, curY, labelX, labelY, isStrain) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const { ctx, w, h } = prepCanvas(canvas);
+      const pad = 42;
+      const avail = Math.min(w, h) - pad * 2;
+
+      const maxAbsX = Math.max(Math.abs(cxVal + radius), Math.abs(cxVal - radius), 1);
+      const minX = Math.min(cxVal - radius, 0);
+      const maxX = Math.max(cxVal + radius, 0);
+      const spanX = Math.max(maxX - minX, 2 * radius, maxAbsX * 0.2, 1);
+      const spanY = Math.max(2 * radius * 1.15, spanX * 0.5, 1);
+      const scale = avail / Math.max(spanX * 1.18, spanY * 1.18);
+
+      const midX = (minX + maxX) / 2;
+      const ox = w / 2 - midX * scale;
+      const oy = h / 2;
+
+      if (!isStrain) {
+        lastMohrTransform = { ox, oy, scale, cxVal };
+      }
+
+      const toPx = (vx, vy) => ({
+        x: ox + vx * scale,
+        y: oy + vy * scale // +tau / +gamma/2 plotted DOWNWARD
+      });
+
+      // Subtle background grid
+      ctx.strokeStyle = '#f1f5f9';
+      ctx.lineWidth = 1;
+      const stepPx = avail / 6;
+      for (let gx = w / 2 % stepPx; gx < w; gx += stepPx) {
+        ctx.beginPath(); ctx.moveTo(gx, 10); ctx.lineTo(gx, h - 10); ctx.stroke();
+      }
+      for (let gy = h / 2 % stepPx; gy < h; gy += stepPx) {
+        ctx.beginPath(); ctx.moveTo(10, gy); ctx.lineTo(w - 10, gy); ctx.stroke();
+      }
+
+      // Main Axes
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.25;
+      // Horizontal axis
+      ctx.beginPath(); ctx.moveTo(16, oy); ctx.lineTo(w - 16, oy); ctx.stroke();
+      // Vertical axis
+      const clampedOx = Math.min(Math.max(ox, 20), w - 20);
+      ctx.beginPath(); ctx.moveTo(clampedOx, 16); ctx.lineTo(clampedOx, h - 16); ctx.stroke();
+
+      // Axis labels
+      ctx.fillStyle = '#475569';
+      ctx.font = '600 11px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(labelX, w - 12, oy - 7);
+      ctx.textAlign = 'left';
+      ctx.fillText('+' + labelY + ' (down)', clampedOx + 6, h - 14);
+      ctx.fillText('-' + labelY, clampedOx + 6, 22);
+
+      // Circle
+      const cPx = toPx(cxVal, 0);
+      const rPx = Math.max(radius * scale, 0);
+      ctx.save();
+      ctx.strokeStyle = '#1e293b';
+      ctx.fillStyle = 'rgba(37, 99, 235, 0.05)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cPx.x, cPx.y, rPx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Reference X-Y diameter (dashed)
+      const pRefX = toPx(refX, refY);
+      const pRefY = toPx(2 * cxVal - refX, -refY);
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(pRefX.x, pRefX.y);
+      ctx.lineTo(pRefY.x, pRefY.y);
+      ctx.stroke();
+      ctx.restore();
+
+      // Rotated X'-Y' diameter (blue solid) if stress view
+      if (!isStrain) {
+        const pCurX = toPx(curX, curY);
+        const pCurY = toPx(2 * cxVal - curX, -curY);
+        ctx.save();
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(pCurX.x, pCurX.y);
+        ctx.lineTo(pCurY.x, pCurY.y);
+        ctx.stroke();
+        ctx.restore();
+
+        // Points X', Y'
+        drawPoint(ctx, pCurX.x, pCurX.y, '#2563eb', "X'", 9, -8);
+        drawPoint(ctx, pCurY.x, pCurY.y, '#2563eb', "Y'", -18, 12);
+      }
+
+      // Principal points
+      const p1 = toPx(cxVal + radius, 0);
+      const p2 = toPx(cxVal - radius, 0);
+      drawPoint(ctx, p1.x, p1.y, '#059669', isStrain ? 'ε₁' : 'σ₁', 6, -9);
+      drawPoint(ctx, p2.x, p2.y, '#059669', isStrain ? 'ε₂' : 'σ₂', -18, -9);
+
+      // Max shear points
+      if (rPx > 8) {
+        const ptMax = toPx(cxVal, radius);
+        const ptMin = toPx(cxVal, -radius);
+        drawPoint(ctx, ptMax.x, ptMax.y, '#d97706', isStrain ? '+γm/2' : '+τmax', 8, 4);
+        drawPoint(ctx, ptMin.x, ptMin.y, '#d97706', isStrain ? '-γm/2' : '-τmax', 8, 4);
+      }
+
+      // Reference X, Y dots
+      drawPoint(ctx, pRefX.x, pRefX.y, '#475569', isStrain ? 'X(εx,γ/2)' : 'X', 7, 13);
+      drawPoint(ctx, pRefY.x, pRefY.y, '#475569', isStrain ? 'Y' : 'Y', -14, -7);
+
+      // Center point C
+      drawPoint(ctx, cPx.x, cPx.y, '#0f172a', 'C', -4, -9, 3.5);
+    }
+
+    function drawPoint(ctx, x, y, color, label, dx, dy, r = 4.5) {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      if (label) {
+        ctx.fillStyle = color;
+        ctx.font = '600 10.5px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(label, x + dx, y + dy);
+      }
+      ctx.restore();
+    }
+
+    // ==================== DRAW ROTATED STRESS ELEMENT ====================
+    function drawStressElement(res) {
+      const canvas = document.getElementById('stress-element-canvas');
+      if (!canvas) return;
+      const { ctx, w, h } = prepCanvas(canvas);
+      const cx = w / 2;
+      const cy = h / 2;
+      const half = Math.min(w, h) * 0.19;
+
+      // Original x-y reference axes (dashed)
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(cx - half * 2.2, cy); ctx.lineTo(cx + half * 2.2, cy);
+      ctx.moveTo(cx, cy - half * 2.2); ctx.lineTo(cx, cy + half * 2.2);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 11px Inter, sans-serif';
+      ctx.fillText('x', cx + half * 2.26, cy + 4);
+      ctx.fillText('y', cx - 3, cy - half * 2.28);
+
+      // Angle arc theta (CCW positive = negative canvas angle)
+      const thRad = -deg2rad(res.thetaDeg);
+      if (Math.abs(res.thetaDeg) > 0.5) {
+        ctx.save();
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 1.5;
+        const arcR = half * 1.45;
+        ctx.beginPath();
+        ctx.arc(cx, cy, arcR, 0, thRad, res.thetaDeg > 0);
+        ctx.stroke();
+        const midA = thRad / 2;
+        ctx.fillStyle = '#2563eb';
+        ctx.font = '600 11px Inter, sans-serif';
+        ctx.fillText(`θ=${fmt(res.thetaDeg, 1)}°`, cx + (arcR + 10) * Math.cos(midA) - 8, cy + (arcR + 10) * Math.sin(midA) + 4);
+        ctx.restore();
+      }
+
+      // Draw rotated square & stress vectors
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(thRad);
+
+      // Element square
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.fillRect(-half, -half, half * 2, half * 2);
+      ctx.strokeRect(-half, -half, half * 2, half * 2);
+
+      // Local x', y' hairline
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 3]);
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(half * 1.35, 0);
+      ctx.moveTo(0, 0); ctx.lineTo(0, -half * 1.35);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Normal stress σx' (+x' and -x' faces)
+      const arrowLen = half * 0.85;
+      const gap = 5;
+      if (Math.abs(res.sxp) > 1e-6) {
+        const isTens = res.sxp >= 0;
+        const col = isTens ? '#2563eb' : '#e11d48';
+        if (isTens) {
+          drawArrow(ctx, half + gap, 0, half + gap + arrowLen, 0, col, 2.2, 8);
+          drawArrow(ctx, -half - gap, 0, -half - gap - arrowLen, 0, col, 2.2, 8);
+        } else {
+          drawArrow(ctx, half + gap + arrowLen, 0, half + gap, 0, col, 2.2, 8);
+          drawArrow(ctx, -half - gap - arrowLen, 0, -half - gap, 0, col, 2.2, 8);
+        }
+      }
+
+      // Normal stress σy' (+y' is -canvas Y, -y' is +canvas Y)
+      if (Math.abs(res.syp) > 1e-6) {
+        const isTens = res.syp >= 0;
+        const col = isTens ? '#2563eb' : '#e11d48';
+        if (isTens) {
+          drawArrow(ctx, 0, -half - gap, 0, -half - gap - arrowLen, col, 2.2, 8);
+          drawArrow(ctx, 0, half + gap, 0, half + gap + arrowLen, col, 2.2, 8);
+        } else {
+          drawArrow(ctx, 0, -half - gap - arrowLen, 0, -half - gap, col, 2.2, 8);
+          drawArrow(ctx, 0, half + gap + arrowLen, 0, half + gap, col, 2.2, 8);
+        }
+      }
+
+      // Shear stress τx'y' on all 4 faces
+      if (Math.abs(res.txyp) > 1e-6) {
+        const sgn = res.txyp >= 0 ? 1 : -1;
+        const shOff = half + 9;
+        const shLen = half * 0.65;
+        const col = '#d97706';
+        // +x' face: +τ points +y' (which is -canvas y)
+        drawArrow(ctx, shOff, sgn * shLen, shOff, -sgn * shLen, col, 2, 7);
+        // -x' face: opposite
+        drawArrow(ctx, -shOff, -sgn * shLen, -shOff, sgn * shLen, col, 2, 7);
+        // +y' face (top): +τ points +x' (+canvas x)
+        drawArrow(ctx, -sgn * shLen, -shOff, sgn * shLen, -shOff, col, 2, 7);
+        // -y' face (bottom): opposite
+        drawArrow(ctx, sgn * shLen, shOff, -sgn * shLen, shOff, col, 2, 7);
+      }
+
+      ctx.restore();
+
+      // Clean corner readout legend
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '600 11px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`σx' = ${fmt(res.sxp)} ${state.stress.unit}`, 12, 20);
+      ctx.fillText(`σy' = ${fmt(res.syp)} ${state.stress.unit}`, 12, 36);
+      ctx.fillStyle = '#d97706';
+      ctx.fillText(`τx'y' = ${fmt(res.txyp)} ${state.stress.unit}`, 12, 52);
+    }
+
+    // ==================== DRAW ROSETTE SCHEMATIC ====================
+    function drawRosetteDiagram(res) {
+      const canvas = document.getElementById('rosette-diagram-canvas');
+      if (!canvas) return;
+      const { ctx, w, h } = prepCanvas(canvas);
+      const cx = w / 2;
+      const cy = h / 2 + 12;
+      const R = Math.min(w, h) * 0.34;
+
+      // Subtle reference ring
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // x-y axes
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(cx - R * 1.25, cy); ctx.lineTo(cx + R * 1.25, cy);
+      ctx.moveTo(cx, cy - R * 1.25); ctx.lineTo(cx, cy + R * 1.1);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const angles = res.type === 'rect' ? [0, 45, 90] : [0, 60, 120];
+      const names = ['A', 'B', 'C'];
+      const vals = [res.ea, res.eb, res.ec];
+
+      angles.forEach((deg, idx) => {
+        const rad = -deg2rad(deg);
+        const col = vals[idx] >= 0 ? '#2563eb' : '#e11d48';
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rad);
+
+        // Gauge foil strip
+        ctx.fillStyle = vals[idx] >= 0 ? 'rgba(37, 99, 235, 0.14)' : 'rgba(225, 29, 72, 0.14)';
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2;
+        const gStart = R * 0.24;
+        const gLen = R * 0.72;
+        ctx.beginPath();
+        ctx.roundRect(gStart, -10, gLen, 20, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Zigzag grid lines inside gauge
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(gStart + 6, -5); ctx.lineTo(gStart + gLen - 6, -5);
+        ctx.moveTo(gStart + 6, 0); ctx.lineTo(gStart + gLen - 6, 0);
+        ctx.moveTo(gStart + 6, 5); ctx.lineTo(gStart + gLen - 6, 5);
+        ctx.stroke();
+        ctx.restore();
+
+        // Label outside gauge
+        const lx = cx + (R * 1.2) * Math.cos(rad);
+        const ly = cy + (R * 1.2) * Math.sin(rad);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${names[idx]} (${deg}°)`, lx, ly - 2);
+        ctx.fillStyle = col;
+        ctx.font = '600 10.5px ui-monospace, monospace';
+        ctx.fillText(`${fmt(vals[idx], 1)} με`, lx, ly + 11);
+      });
+
+      // Center hub
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // ==================== RENDER STRESS TAB ====================
+    let latestStressRes = null;
+
+    function updateStressUI() {
+      const { sx, sy, txy, theta, unit } = state.stress;
+      const res = computeStress(sx, sy, txy, theta);
+      latestStressRes = res;
+
+      document.querySelectorAll('.stress-unit-label').forEach(el => { el.textContent = unit; });
+      document.getElementById('out-s1').textContent = fmt(res.s1);
+      document.getElementById('out-s2').textContent = fmt(res.s2);
+      document.getElementById('out-tmax').textContent = fmt(res.tmax);
+      document.getElementById('out-savg').textContent = fmt(res.savg);
+      document.getElementById('out-R').textContent = fmt(res.R);
+      document.getElementById('out-tp1').textContent = `${fmt(res.tp1)}°`;
+      document.getElementById('out-tp2').textContent = `${fmt(res.tp2)}°`;
+      document.getElementById('out-ts1').textContent = `${fmt(res.ts1)}°`;
+      document.getElementById('out-sxp').textContent = fmt(res.sxp);
+      document.getElementById('out-syp').textContent = fmt(res.syp);
+      document.getElementById('out-txyp').textContent = fmt(res.txyp);
+      document.getElementById('out-theta-disp').textContent = `${fmt(res.thetaDeg, 1)}°`;
+      document.getElementById('el-theta-badge').textContent = `${fmt(res.thetaDeg, 1)}°`;
+      document.getElementById('out-inv').textContent = fmt(res.sxp + res.syp);
+
+      drawMohrCircle('stress-mohr-canvas', res.savg, res.R, res.sx, res.txy, res.sxp, res.txyp, `σ (${unit})`, 'τ', false);
+      drawStressElement(res);
+    }
+
+    // ==================== RENDER ROSETTE TAB ====================
+    let latestRosetteRes = null;
+
+    function updateRosetteUI() {
+      const { type, ea, eb, ec, strainUnit, E, nu } = state.rosette;
+      const warnEl = document.getElementById('ros-warning');
+      if (E <= 0 || nu <= -1 || nu >= 0.5) {
+        warnEl.textContent = 'Invalid material properties: require E > 0 and -1 < ν < 0.5.';
+        warnEl.classList.remove('hidden');
+        return;
+      }
+      warnEl.classList.add('hidden');
+
+      const res = computeRosette(type, ea, eb, ec, strainUnit, E, nu);
+      latestRosetteRes = res;
+
+      document.getElementById('lbl-ang-b').textContent = type === 'rect' ? '(45°)' : '(60°)';
+      document.getElementById('lbl-ang-c').textContent = type === 'rect' ? '(90°)' : '(120°)';
+      document.getElementById('ros-type-badge').textContent = type === 'rect' ? 'Rectangular (0/45/90°)' : 'Delta (0/60/120°)';
+      document.querySelectorAll('.ros-unit-lbl').forEach(el => { el.textContent = strainUnit === 'ue' ? 'με' : 'm/m'; });
+
+      const btnRect = document.getElementById('ros-type-rect');
+      const btnDelta = document.getElementById('ros-type-delta');
+      if (type === 'rect') {
+        btnRect.className = 'px-3 py-2 rounded-lg text-xs font-semibold border transition bg-slate-900 text-white border-slate-900';
+        btnDelta.className = 'px-3 py-2 rounded-lg text-xs font-semibold border transition bg-white text-slate-700 border-slate-200 hover:bg-slate-50';
+      } else {
+        btnDelta.className = 'px-3 py-2 rounded-lg text-xs font-semibold border transition bg-slate-900 text-white border-slate-900';
+        btnRect.className = 'px-3 py-2 rounded-lg text-xs font-semibold border transition bg-white text-slate-700 border-slate-200 hover:bg-slate-50';
+      }
+
+      document.getElementById('ros-ex').textContent = fmt(res.ex, 1);
+      document.getElementById('ros-ey').textContent = fmt(res.ey, 1);
+      document.getElementById('ros-gxy').textContent = fmt(res.gxy, 1);
+      document.getElementById('ros-e1').textContent = fmt(res.e1, 1);
+      document.getElementById('ros-e2').textContent = fmt(res.e2, 1);
+      document.getElementById('ros-gmax').textContent = fmt(res.gmax, 1);
+      document.getElementById('ros-tp1').textContent = `${fmt(res.tp1)}°`;
+      document.getElementById('ros-ez').textContent = `${fmt(res.ez, 1)} με`;
+
+      document.getElementById('ros-sx').textContent = fmt(res.sx);
+      document.getElementById('ros-sy').textContent = fmt(res.sy);
+      document.getElementById('ros-txy').textContent = fmt(res.txy);
+      document.getElementById('ros-s1').textContent = fmt(res.s1);
+      document.getElementById('ros-s2').textContent = fmt(res.s2);
+      document.getElementById('ros-tmax').textContent = fmt(res.tmax);
+      document.getElementById('ros-G').textContent = `${fmt(res.G_GPa)} GPa`;
+
+      drawRosetteDiagram(res);
+      drawMohrCircle('strain-mohr-canvas', res.eavg, res.Re, res.ex, res.gxy / 2, res.ex, res.gxy / 2, 'ε (με)', 'γ/2', true);
+    }
+
+    // ==================== VALIDATION SUITE ====================
+    const validationCases = [
+      {
+        id: 'stress-1',
+        category: '2D Stress',
+        title: 'Case 1: Pure Shear State',
+        desc: 'Checks principal stress magnitude equals |τxy| and principal planes sit at ±45°.',
+        type: 'stress',
+        inputs: { sx: 0, sy: 0, txy: 50, theta: 45, unit: 'MPa' },
+        expected: [
+          { key: 's1', label: 'σ₁ (MPa)', val: 50.00 },
+          { key: 's2', label: 'σ₂ (MPa)', val: -50.00 },
+          { key: 'tmax', label: 'τmax (MPa)', val: 50.00 },
+          { key: 'tp1', label: 'θp1 (°)', val: 45.00 },
+          { key: 'sxp', label: 'σx\' @45° (MPa)', val: 50.00 },
+          { key: 'txyp', label: 'τx\'y\' @45° (MPa)', val: 0.00 }
+        ]
+      },
+      {
+        id: 'stress-2',
+        category: '2D Stress',
+        title: 'Case 2: General Biaxial Stress + Shear',
+        desc: 'Standard asymmetric state verifying Mohr’s circle center, radius, principal angle, and θ = 30° transform.',
+        type: 'stress',
+        inputs: { sx: 80, sy: -40, txy: 30, theta: 30, unit: 'MPa' },
+        expected: [
+          { key: 'savg', label: 'σavg (MPa)', val: 20.00 },
+          { key: 's1', label: 'σ₁ (MPa)', val: 87.08 },
+          { key: 's2', label: 'σ₂ (MPa)', val: -47.08 },
+          { key: 'tp1', label: 'θp1 (°)', val: 13.28 },
+          { key: 'sxp', label: 'σx\' @30° (MPa)', val: 75.98 },
+          { key: 'txyp', label: 'τx\'y\' @30° (MPa)', val: -36.96 }
+        ]
+      },
+      {
+        id: 'stress-3',
+        category: '2D Stress',
+        title: 'Case 3: Uniaxial Tension at 45°',
+        desc: 'Confirms σx\' = σy\' = σ/2 and |τx\'y\'| = σ/2 on the 45° plane.',
+        type: 'stress',
+        inputs: { sx: 100, sy: 0, txy: 0, theta: 45, unit: 'MPa' },
+        expected: [
+          { key: 's1', label: 'σ₁ (MPa)', val: 100.00 },
+          { key: 's2', label: 'σ₂ (MPa)', val: 0.00 },
+          { key: 'tmax', label: 'τmax (MPa)', val: 50.00 },
+          { key: 'sxp', label: 'σx\' @45° (MPa)', val: 50.00 },
+          { key: 'syp', label: 'σy\' @45° (MPa)', val: 50.00 },
+          { key: 'txyp', label: 'τx\'y\' @45° (MPa)', val: -50.00 }
+        ]
+      },
+      {
+        id: 'ros-rect',
+        category: 'Strain Rosette',
+        title: 'Case 4: Rectangular Rosette (0°, 45°, 90°) — Steel',
+        desc: 'E = 200 GPa, ν = 0.30, εa = 400 με, εb = 200 με, εc = −100 με.',
+        type: 'rosette',
+        inputs: { type: 'rect', ea: 400, eb: 200, ec: -100, strainUnit: 'ue', E: 200, nu: 0.30 },
+        expected: [
+          { key: 'ex', label: 'εx (με)', val: 400.00 },
+          { key: 'ey', label: 'εy (με)', val: -100.00 },
+          { key: 'gxy', label: 'γxy (με)', val: 100.00 },
+          { key: 'e1', label: 'ε₁ (με)', val: 404.95 },
+          { key: 's1', label: 'σ₁ (MPa)', val: 82.08 },
+          { key: 's2', label: 'σ₂ (MPa)', val: 3.63 }
+        ]
+      },
+      {
+        id: 'ros-delta',
+        category: 'Strain Rosette',
+        title: 'Case 5: Delta Rosette (0°, 60°, 120°) — Aluminum',
+        desc: 'E = 70 GPa, ν = 0.33, εa = 300 με, εb = 150 με, εc = −150 με.',
+        type: 'rosette',
+        inputs: { type: 'delta', ea: 300, eb: 150, ec: -150, strainUnit: 'ue', E: 70, nu: 0.33 },
+        expected: [
+          { key: 'ex', label: 'εx (με)', val: 300.00 },
+          { key: 'ey', label: 'εy (με)', val: -100.00 },
+          { key: 'gxy', label: 'γxy (με)', val: 346.41 },
+          { key: 'e1', label: 'ε₁ (με)', val: 364.58 },
+          { key: 's1', label: 'σ₁ (MPa)', val: 24.37 },
+          { key: 's2', label: 'σ₂ (MPa)', val: -3.48 }
+        ]
+      }
+    ];
+
+    function renderValidation() {
+      const container = document.getElementById('validation-cards');
+      let passedCount = 0;
+      const html = validationCases.map(vc => {
+        const computed = vc.type === 'stress'
+          ? computeStress(vc.inputs.sx, vc.inputs.sy, vc.inputs.txy, vc.inputs.theta)
+          : computeRosette(vc.inputs.type, vc.inputs.ea, vc.inputs.eb, vc.inputs.ec, vc.inputs.strainUnit, vc.inputs.E, vc.inputs.nu);
+
+        const rows = vc.expected.map(item => {
+          const got = computed[item.key];
+          const err = Math.abs(got - item.val);
+          const pass = err <= 0.05;
+          return { ...item, got, err, pass };
+        });
+        const allPass = rows.every(r => r.pass);
+        if (allPass) passedCount++;
+
+        const inputSummary = vc.type === 'stress'
+          ? `σx=${vc.inputs.sx}, σy=${vc.inputs.sy}, τxy=${vc.inputs.txy} ${vc.inputs.unit}, θ=${vc.inputs.theta}°`
+          : `${vc.inputs.type === 'rect' ? '0°/45°/90°' : '0°/60°/120°'} | εa=${vc.inputs.ea}, εb=${vc.inputs.eb}, εc=${vc.inputs.ec} με | E=${vc.inputs.E} GPa, ν=${vc.inputs.nu}`;
+
+        return `
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-600">${vc.category}</span>
+                  <h3 class="text-sm font-bold text-slate-900">${vc.title}</h3>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">${vc.desc}</p>
+                <p class="text-xs mono text-slate-700 mt-1 bg-slate-50 inline-block px-2 py-0.5 rounded border border-slate-200">${inputSummary}</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${allPass ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">${allPass ? 'PASS' : 'FAIL'}</span>
+                <button data-load-case="${vc.id}" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium rounded-lg transition">Load Case</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider border-b border-slate-100">
+                  <tr>
+                    <th class="px-4 py-2 font-semibold">Metric</th>
+                    <th class="px-4 py-2 font-semibold text-right">Hand Calc (Expected)</th>
+                    <th class="px-4 py-2 font-semibold text-right">App Output (Computed)</th>
+                    <th class="px-4 py-2 font-semibold text-right">Abs Error</th>
+                    <th class="px-4 py-2 font-semibold text-center">Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 mono">
+                  ${rows.map(r => `
+                    <tr>
+                      <td class="px-4 py-2 font-sans font-medium text-slate-700">${r.label}</td>
+                      <td class="px-4 py-2 text-right text-slate-700">${fmt(r.val, 2)}</td>
+                      <td class="px-4 py-2 text-right text-slate-900 font-semibold">${fmt(r.got, 2)}</td>
+                      <td class="px-4 py-2 text-right text-slate-500">${r.err.toFixed(4)}</td>
+                      <td class="px-4 py-2 text-center font-sans">
+                        <span class="${r.pass ? 'text-emerald-600' : 'text-rose-600'} font-semibold">${r.pass ? '✓' : '✗'}</span>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = html;
+      document.getElementById('val-summary-badge').textContent = `All ${passedCount} / ${validationCases.length} Passed`;
+
+      container.querySelectorAll('[data-load-case]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-load-case');
+          const vc = validationCases.find(c => c.id === id);
+          if (!vc) return;
+          if (vc.type === 'stress') {
+            Object.assign(state.stress, vc.inputs);
+            syncStressInputs();
+            switchTab('stress');
+            showToast(`Loaded ${vc.title}`);
+          } else {
+            Object.assign(state.rosette, vc.inputs);
+            syncRosetteInputs();
+            switchTab('rosette');
+            showToast(`Loaded ${vc.title}`);
+          }
+        });
+      });
+    }
+
+    // ==================== TAB SWITCHING & SYNC ====================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['stress', 'rosette', 'validation', 'docs'].forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        const btn = document.getElementById(`nav-${t}`);
+        if (t === tabName) {
+          sec.classList.remove('hidden');
+          btn.classList.add('tab-active');
+          btn.classList.remove('tab-inactive');
+        } else {
+          sec.classList.add('hidden');
+          btn.classList.remove('tab-active');
+          btn.classList.add('tab-inactive');
+        }
+      });
+      // Trigger canvas redraw once visible
+      requestAnimationFrame(() => {
+        if (tabName === 'stress') updateStressUI();
+        if (tabName === 'rosette') updateRosetteUI();
+        if (tabName === 'validation') renderValidation();
+      });
+    }
+
+    function syncStressInputs() {
+      document.getElementById('sx-input').value = state.stress.sx;
+      document.getElementById('sy-input').value = state.stress.sy;
+      document.getElementById('txy-input').value = state.stress.txy;
+      document.getElementById('theta-input').value = state.stress.theta;
+      document.getElementById('theta-slider').value = Math.max(-90, Math.min(90, state.stress.theta));
+      document.getElementById('stress-unit').value = state.stress.unit;
+    }
+
+    function syncRosetteInputs() {
+      document.getElementById('ea-input').value = state.rosette.ea;
+      document.getElementById('eb-input').value = state.rosette.eb;
+      document.getElementById('ec-input').value = state.rosette.ec;
+      document.getElementById('ros-strain-unit').value = state.rosette.strainUnit;
+      document.getElementById('E-input').value = state.rosette.E;
+      document.getElementById('nu-input').value = state.rosette.nu;
+    }
+
+    // ==================== README DOWNLOAD ====================
+    function buildReadmeMarkdown() {
+      return `# 2D Stress & Strain Rosette Analyzer
+
+An interactive browser-based engineering web application for 2D plane stress transformation, Mohr's circle visualization, rotated stress elements, and strain rosette analysis (rectangular 0°/45°/90° and delta 0°/60°/120°).
+
+## Features
+- **2D Stress Analysis**: Computes principal stresses (σ1, σ2), principal angles (θp1, θp2), maximum in-plane shear stress (τmax), average normal stress (σavg), and transformed stresses (σx', σy', τx'y') on any arbitrary plane θ.
+- **Interactive Visuals**: Live Mohr's circle (drag directly on the circle to rotate plane angle θ) and synchronized rotated stress element with color-coded tension, compression, and shear arrows.
+- **Strain Rosette Analysis**: Supports rectangular (0°, 45°, 90°) and delta (0°, 60°, 120°) rosettes, isotropic linear elastic Hooke's law under plane stress, out-of-plane strain εz, and one-click transfer into the 2D Stress Analyzer.
+- **Built-in Validation**: 5 automated test scenarios comparing independent hand calculations with live application outputs.
+
+## Sign Conventions
+- **Normal stress (σ)**: positive (+) in tension, negative (−) in compression.
+- **Shear stress (τxy)**: positive (+) pointing in +y direction on the +x face.
+- **Angle (θ)**: positive (+) counter-clockwise (CCW) from the +x axis.
+- **Mohr's circle**: +τ (and +γ/2) plotted downward so a CCW rotation of 2θ on the circle matches a CCW rotation of θ on the physical element.
+
+## Core Equations
+### Plane Stress Transformation
+- σ_avg = (σx + σy) / 2
+- R = τ_max = √[((σx − σy)/2)² + τxy²]
+- σ1, σ2 = σ_avg ± R
+- tan(2θp) = 2τxy / (σx − σy)
+- σx' = σ_avg + [(σx − σy)/2]cos(2θ) + τxy·sin(2θ)
+- τx'y' = −[(σx − σy)/2]sin(2θ) + τxy·cos(2θ)
+
+### Strain Rosettes
+- **Rectangular (0°, 45°, 90°)**: εx = εa, εy = εc, γxy = 2εb − (εa + εc)
+- **Delta (0°, 60°, 120°)**: εx = εa, εy = [2(εb + εc) − εa]/3, γxy = (2/√3)(εb − εc)
+
+### Isotropic Plane Stress (Hooke's Law)
+- σ1 = [E / (1 − ν²)](ε1 + νε2)
+- σ2 = [E / (1 − ν²)](ε2 + νε1)
+- τxy = G·γxy, where G = E / [2(1 + ν)]
+- εz = −[ν / (1 − ν)](εx + εy)
+
+## Assumptions
+1. Plane stress condition (σz = τxz = τyz = 0).
+2. Homogeneous, isotropic, linearly elastic material.
+3. Small-strain theory; Poisson's ratio −1 < ν < 0.5.
+
+## Validation Summary
+| Case | Inputs | Key Expected | Key Computed | Status |
+| --- | --- | --- | --- | --- |
+| 1. Pure Shear | σx=0, σy=0, τxy=50 MPa, θ=45° | σ1=50, σ2=-50, θp1=45° | Matches (±0.00) | PASS |
+| 2. General Biaxial | σx=80, σy=-40, τxy=30 MPa, θ=30° | σ1=87.08, σ2=-47.08, σx'=75.98 | Matches (±0.01) | PASS |
+| 3. Uniaxial Tension | σx=100, σy=0, τxy=0 MPa, θ=45° | σx'=50, σy'=50, τx'y'=-50 | Matches (±0.00) | PASS |
+| 4. Rect. Rosette | εa=400, εb=200, εc=-100 με; Steel | γxy=100 με, σ1=82.08 MPa | Matches (±0.01) | PASS |
+| 5. Delta Rosette | εa=300, εb=150, εc=-150 με; Al | γxy=346.41 με, σ1=24.37 MPa | Matches (±0.01) | PASS |
+
+## Deployment (GitHub Pages)
+1. Push \`index.html\` and \`README.md\` to a public GitHub repository.
+2. Enable **Settings → Pages → Deploy from a branch (main / root)**.
+3. Access the live app at \`https://<username>.github.io/<repo-name>/\`.
+`;
+    }
+
+    // ==================== EVENT WIRING ====================
+    function initEvents() {
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      });
+
+      // Stress inputs
+      ['sx-input', 'sy-input', 'txy-input'].forEach(id => {
+        const key = id.split('-')[0];
+        document.getElementById(id).addEventListener('input', e => {
+          state.stress[key] = parseFloat(e.target.value) || 0;
+          updateStressUI();
+        });
+      });
+
+      document.getElementById('stress-unit').addEventListener('change', e => {
+        state.stress.unit = e.target.value;
+        updateStressUI();
+      });
+
+      document.getElementById('theta-input').addEventListener('input', e => {
+        const v = normAngle180(parseFloat(e.target.value) || 0);
+        state.stress.theta = v;
+        document.getElementById('theta-slider').value = Math.max(-90, Math.min(90, v));
+        updateStressUI();
+      });
+
+      document.getElementById('theta-slider').addEventListener('input', e => {
+        const v = parseFloat(e.target.value) || 0;
+        state.stress.theta = v;
+        document.getElementById('theta-input').value = v;
+        updateStressUI();
+      });
+
+      // Quick-jump angle buttons
+      document.getElementById('btn-ang-0').addEventListener('click', () => {
+        state.stress.theta = 0; syncStressInputs(); updateStressUI();
+      });
+      document.getElementById('btn-ang-p1').addEventListener('click', () => {
+        if (!latestStressRes) return;
+        state.stress.theta = Number(latestStressRes.tp1.toFixed(2)); syncStressInputs(); updateStressUI();
+      });
+      document.getElementById('btn-ang-p2').addEventListener('click', () => {
+        if (!latestStressRes) return;
+        state.stress.theta = Number(latestStressRes.tp2.toFixed(2)); syncStressInputs(); updateStressUI();
+      });
+      document.getElementById('btn-ang-s1').addEventListener('click', () => {
+        if (!latestStressRes) return;
+        state.stress.theta = Number(latestStressRes.ts1.toFixed(2)); syncStressInputs(); updateStressUI();
+      });
+      document.getElementById('btn-ang-s2').addEventListener('click', () => {
+        if (!latestStressRes) return;
+        state.stress.theta = Number(latestStressRes.ts2.toFixed(2)); syncStressInputs(); updateStressUI();
+      });
+
+      // Drag on Mohr's Circle to set theta interactively
+      const mohrCanvas = document.getElementById('stress-mohr-canvas');
+      let draggingMohr = false;
+      function updateThetaFromPointer(clientX, clientY) {
+        if (!lastMohrTransform || !latestStressRes || latestStressRes.R < 1e-6) return;
+        const rect = mohrCanvas.getBoundingClientRect();
+        const px = clientX - rect.left;
+        const py = clientY - rect.top;
+        const { ox, oy, scale, cxVal } = lastMohrTransform;
+        const sxVal = (px - ox) / scale;
+        const tyVal = (py - oy) / scale;
+        // Angle of clicked point in +tau-down coords (convert to standard math y = -tyVal)
+        const clicked2Phi = Math.atan2(-tyVal, sxVal - cxVal);
+        const ref2Phi = Math.atan2(-latestStressRes.txy, latestStressRes.sx - cxVal);
+        let dTheta = rad2deg(clicked2Phi - ref2Phi) / 2;
+        dTheta = normAngle180(dTheta);
+        state.stress.theta = Number(dTheta.toFixed(1));
+        syncStressInputs();
+        updateStressUI();
+      }
+
+      mohrCanvas.addEventListener('pointerdown', e => {
+        draggingMohr = true;
+        mohrCanvas.setPointerCapture(e.pointerId);
+        updateThetaFromPointer(e.clientX, e.clientY);
+      });
+      mohrCanvas.addEventListener('pointermove', e => {
+        if (draggingMohr) updateThetaFromPointer(e.clientX, e.clientY);
+      });
+      mohrCanvas.addEventListener('pointerup', () => { draggingMohr = false; });
+      mohrCanvas.addEventListener('pointercancel', () => { draggingMohr = false; });
+
+      // Rosette inputs
+      document.getElementById('ros-type-rect').addEventListener('click', () => {
+        state.rosette.type = 'rect'; updateRosetteUI();
+      });
+      document.getElementById('ros-type-delta').addEventListener('click', () => {
+        state.rosette.type = 'delta'; updateRosetteUI();
+      });
+      document.getElementById('ros-strain-unit').addEventListener('change', e => {
+        const newUnit = e.target.value;
+        const oldUnit = state.rosette.strainUnit;
+        if (newUnit !== oldUnit) {
+          const factor = newUnit === 'abs' ? 1e-6 : 1e6;
+          state.rosette.ea *= factor;
+          state.rosette.eb *= factor;
+          state.rosette.ec *= factor;
+          state.rosette.strainUnit = newUnit;
+          syncRosetteInputs();
+          updateRosetteUI();
+        }
+      });
+
+      ['ea-input', 'eb-input', 'ec-input'].forEach(id => {
+        const key = id.split('-')[0];
+        document.getElementById(id).addEventListener('input', e => {
+          state.rosette[key] = parseFloat(e.target.value) || 0;
+          updateRosetteUI();
+        });
+      });
+
+      document.getElementById('E-input').addEventListener('input', e => {
+        state.rosette.E = parseFloat(e.target.value) || 0;
+        document.getElementById('ros-mat-preset').value = 'custom';
+        updateRosetteUI();
+      });
+      document.getElementById('nu-input').addEventListener('input', e => {
+        state.rosette.nu = parseFloat(e.target.value) || 0;
+        document.getElementById('ros-mat-preset').value = 'custom';
+        updateRosetteUI();
+      });
+
+      document.getElementById('ros-mat-preset').addEventListener('change', e => {
+        const presets = {
+          steel: { E: 200, nu: 0.30 },
+          aluminum: { E: 70, nu: 0.33 },
+          titanium: { E: 110, nu: 0.34 }
+        };
+        const p = presets[e.target.value];
+        if (p) {
+          state.rosette.E = p.E;
+          state.rosette.nu = p.nu;
+          syncRosetteInputs();
+          updateRosetteUI();
+        }
+      });
+
+      // Transfer rosette stress to 2D Stress tab
+      document.getElementById('btn-send-to-stress').addEventListener('click', () => {
+        if (!latestRosetteRes) return;
+        state.stress.sx = Number(latestRosetteRes.sx.toFixed(2));
+        state.stress.sy = Number(latestRosetteRes.sy.toFixed(2));
+        state.stress.txy = Number(latestRosetteRes.txy.toFixed(2));
+        state.stress.theta = Number(latestRosetteRes.tp1.toFixed(2));
+        state.stress.unit = 'MPa';
+        syncStressInputs();
+        switchTab('stress');
+        showToast('Transferred plane stress state (MPa) to 2D Stress Analyzer');
+      });
+
+      // Download README.md
+      document.getElementById('btn-download-readme').addEventListener('click', () => {
+        const md = buildReadmeMarkdown();
+        const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'README.md';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Downloaded README.md');
+      });
+
+      // Responsive redraw
+      window.addEventListener('resize', () => {
+        if (state.activeTab === 'stress') updateStressUI();
+        if (state.activeTab === 'rosette') updateRosetteUI();
+      });
+    }
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+      initEvents();
+      updateStressUI();
+      renderValidation();
+    });
+  </script>
+</body>
+</html>
